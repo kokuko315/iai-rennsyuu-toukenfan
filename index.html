@@ -1,1 +1,372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>剣士鍛錬録</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 初回登録（顕現・体力テスト）モーダル -->
+  <div id="setup-modal" class="modal hidden">
+    <div class="modal-content card">
+      <h2>顕現の儀（初期剣士登録）</h2>
+      <p class="sub-desc">現在の段級位と体力テストの結果から、あなたの初期能力値を測定します。</p>
+      
+      <div class="form-group">
+        <label>剣士名</label>
+        <input type="text" id="init-name" placeholder="例：麗菜">
+      </div>
+      <div class="form-group">
+        <label>ふりがな</label>
+        <input type="text" id="init-kana" placeholder="例：れいな">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>刀種</label>
+          <select id="init-sword">
+            <option value="打刀">打刀</option>
+            <option value="太刀">太刀</option>
+            <option value="脇差">脇差</option>
+            <option value="短刀">短刀</option>
+            <option value="大太刀">大太刀</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>刀派（流派）</label>
+          <input type="text" id="init-school" value="無外流">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>現在の段級位</label>
+        <select id="init-grade">
+          <option value="10級">10級</option>
+          <option value="9級">9級</option>
+          <option value="8級" selected>8級</option>
+          <option value="7級">7級</option>
+          <option value="6級">6級</option>
+          <option value="5級">5級</option>
+          <option value="4級">4級</option>
+          <option value="3級">3級</option>
+          <option value="2級">2級</option>
+          <option value="1級">1級</option>
+          <option value="初段">初段</option>
+          <option value="二段">二段</option>
+          <option value="三段">三段</option>
+          <option value="四段">四段</option>
+          <option value="五段">五段</option>
+          <option value="六段">六段</option>
+        </select>
+      </div>
 
+      <h3>体力テスト（現時点の測定）</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>腕立て伏せ（回）</label>
+          <input type="number" id="test-pushup" value="10" min="0">
+        </div>
+        <div class="form-group">
+          <label>プランク保持（秒）</label>
+          <input type="number" id="test-plank" value="45" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>スクワット30秒（回）</label>
+          <input type="number" id="test-squat" value="20" min="0">
+        </div>
+        <div class="form-group">
+          <label>礼法・集中自己評価(1-5)</label>
+          <input type="number" id="test-focus" value="3" min="1" max="5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>座右の銘・目標（刀帳台詞枠）</label>
+        <input type="text" id="init-quote" value="日々の鍛錬こそが、揺るぎない一太刀を作る。">
+      </div>
+      <button id="complete-setup-btn" class="primary-btn">顕現する（登録完了）</button>
+    </div>
+  </div>
+
+  <!-- 内番完了演出モーダル -->
+  <div id="result-modal" class="modal hidden">
+    <div class="modal-content card result-box">
+      <h2 id="result-title">内番完了！</h2>
+      <p id="result-message" class="result-msg"></p>
+      <div id="result-stat-up" class="stat-up-banner hidden"></div>
+      <button id="close-result-btn" class="primary-btn">本丸へ戻る</button>
+    </div>
+  </div>
+
+  <!-- メインコンテナ -->
+  <div class="app-wrapper">
+    <header class="top-bar">
+      <div class="header-left">
+        <span class="grade-tag" id="header-grade">8級</span>
+        <span class="lv-tag">Lv.<strong id="header-lv">15</strong></span>
+      </div>
+      <div class="header-right">
+        <span id="rank-badge" class="rank-badge">無印</span>
+      </div>
+    </header>
+
+    <!-- 1. 刀帳（ステータス画面） -->
+    <main id="view-status" class="tab-view active">
+      <div class="toucho-card">
+        <div class="toucho-upper">
+          <!-- 左側：紋・名前・種類・刀派・台詞 -->
+          <div class="toucho-info">
+            <div class="name-header">
+              <div class="mon-emblem" id="mon-emblem">刀</div>
+              <div>
+                <div class="kana" id="disp-kana">れいな</div>
+                <div class="sword-name-row">
+                  <span class="sword-type-badge" id="disp-sword-short">打</span>
+                  <h1 id="disp-name">剣士</h1>
+                </div>
+              </div>
+            </div>
+            <div class="meta-tags">
+              <span><strong>種類</strong> <em id="disp-sword">打刀</em></span>
+              <span><strong>刀派</strong> <em id="disp-school">無外流</em></span>
+            </div>
+            <div class="quote-box" id="disp-quote">
+              日々の鍛錬こそが、揺るぎない一太刀を作る。
+            </div>
+          </div>
+
+          <!-- 右側：立ち絵写真＆切り替え -->
+          <div class="toucho-portrait">
+            <div class="portrait-frame">
+              <img id="portrait-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 260'><rect width='200' height='260' fill='%23222'/><text x='100' y='135' font-size='16' text-anchor='middle' fill='%23888'>写真未登録</text></svg>" alt="剣士姿">
+              <label class="upload-overlay">
+                写真登録
+                <input type="file" id="photo-upload" accept="image/*" hidden>
+              </label>
+            </div>
+            <div class="pose-switcher">
+              <button id="prev-pose-btn" class="arrow-btn">◀</button>
+              <div class="pose-label-box">
+                <span class="pose-dots" id="pose-dots">● ○ ○</span>
+                <span class="pose-name" id="pose-name">稽古着姿（通常）</span>
+              </div>
+              <button id="next-pose-btn" class="arrow-btn">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下部：8ステータス表 -->
+        <div class="stats-table-wrapper">
+          <div class="stats-label">現在値</div>
+          <div class="stats-grid-8">
+            <div class="st-col"><div class="st-head c-hp">生存</div><div class="st-val" id="st-hp">30</div></div>
+            <div class="st-col"><div class="st-head c-atk">打撃</div><div class="st-val" id="st-atk">25</div></div>
+            <div class="st-col"><div class="st-head c-def">統率</div><div class="st-val" id="st-def">25</div></div>
+            <div class="st-col"><div class="st-head c-spd">機動</div><div class="st-val" id="st-spd">20</div></div>
+            <div class="st-col"><div class="st-head c-imp">衝力</div><div class="st-val" id="st-imp">20</div></div>
+            <div class="st-col"><div class="st-head c-sct">偵察</div><div class="st-val" id="st-sct">18</div></div>
+            <div class="st-col"><div class="st-head c-hid">隠蔽</div><div class="st-val" id="st-hid">18</div></div>
+            <div class="st-col"><div class="st-head c-crt">必殺</div><div class="st-val" id="st-crt">22</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 累計実績サマリー -->
+      <div class="card summary-card">
+        <div class="sum-item"><span>出陣（道場稽古）</span><strong id="sum-shutsujin">0 回</strong></div>
+        <div class="sum-item"><span>内番完了</span><strong id="sum-uchiban">0 回</strong></div>
+        <div class="sum-item"><span>催し物（大会等）</span><strong id="sum-event">0 回</strong></div>
+      </div>
+    </main>
+
+    <!-- 2. 内番（自主練・ケアタイマー） -->
+    <main id="view-uchiban" class="tab-view">
+      <div class="card">
+        <h2>内番（自主練・手入れタイマー）</h2>
+        <p class="sub-desc">タイマー完了後、<strong>30%の確率</strong>で対応する能力値が＋1上昇します。</p>
+
+        <div class="uchiban-selector">
+          <button class="duty-btn active" data-duty="teawase">
+            <strong>手合せ</strong>
+            <span>素振り・形の自主練（打撃/必殺）</span>
+          </button>
+          <button class="duty-btn" data-duty="uma">
+            <strong>馬当番</strong>
+            <span>足捌き・下半身トレ（機動/衝力）</span>
+          </button>
+          <button class="duty-btn" data-duty="hatake">
+            <strong>畑当番</strong>
+            <span>体幹・柔軟・模擬刀の手入れ・座学（生存/統率/偵察）</span>
+          </button>
+        </div>
+
+        <div class="timer-config">
+          <label>鍛錬時間（5分刻み）：</label>
+          <select id="timer-minutes">
+            <option value="5">5分（サクッとケア・手入れ）</option>
+            <option value="10">10分（集中素振り・体幹）</option>
+            <option value="15" selected>15分（標準自主練）</option>
+            <option value="20">20分</option>
+            <option value="25">25分</option>
+            <option value="30">30分（しっかり鍛錬）</option>
+            <option value="45">45分</option>
+            <option value="60">60分</option>
+          </select>
+        </div>
+
+        <div class="timer-display-box">
+          <div id="timer-clock" class="timer-clock">15:00</div>
+          <div class="timer-controls">
+            <button id="timer-start-btn" class="primary-btn">内番開始</button>
+            <button id="timer-stop-btn" class="secondary-btn hidden">中断</button>
+          </div>
+          <!-- テスト確認用スキップボタン -->
+          <button id="timer-debug-btn" class="text-btn">※動作確認用：今すぐ完了する</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. 出陣（道場稽古・昇級記録） -->
+    <main id="view-shutsujin" class="tab-view">
+      <div class="card">
+        <h2>出陣記録（道場での稽古）</h2>
+        <div class="form-group">
+          <label>稽古内容・メニュー</label>
+          <input type="text" id="keiko-menu" placeholder="例：基本の型 五本、組太刀、礼法確認">
+        </div>
+        <div class="form-group">
+          <label>稽古時間（分）</label>
+          <input type="number" id="keiko-time" value="90" step="15">
+        </div>
+        <div class="form-group">
+          <label>振り返りメモ（師範からの助言など）</label>
+          <textarea id="keiko-memo" rows="2" placeholder="抜き付けの角度を意識する"></textarea>
+        </div>
+        <button id="add-keiko-btn" class="primary-btn">出陣を完了する（経験値獲得）</button>
+      </div>
+
+      <div class="card">
+        <h2>段級位の更新（昇級・昇段審査）</h2>
+        <div class="form-row">
+          <select id="update-grade-select">
+            <option value="10級">10級</option>
+            <option value="9級">9級</option>
+            <option value="8級">8級</option>
+            <option value="7級">7級</option>
+            <option value="6級">6級</option>
+            <option value="5級">5級</option>
+            <option value="4級">4級</option>
+            <option value="3級">3級</option>
+            <option value="2級">2級</option>
+            <option value="1級">1級</option>
+            <option value="初段">初段</option>
+            <option value="二段">二段</option>
+            <option value="三段">三段</option>
+            <option value="四段">四段</option>
+            <option value="五段">五段</option>
+            <option value="六段">六段</option>
+          </select>
+          <button id="update-grade-btn" class="secondary-btn">昇級を反映</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>最近の出陣履歴</h3>
+        <ul id="keiko-history-list" class="history-list"></ul>
+      </div>
+    </main>
+
+    <!-- 4. 催し物（大会・演武会記録） -->
+    <main id="view-event" class="tab-view">
+      <div class="card">
+        <h2>催し物（大会・演武会の記録）</h2>
+        <div class="form-group">
+          <label>大会・演武会名</label>
+          <input type="text" id="event-title" placeholder="例：全国居合道大会 級の部">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="event-date">
+          </div>
+          <div class="form-group">
+            <label>結果・戦績</label>
+            <input type="text" id="event-result" placeholder="例：二回戦進出 / 演武披露">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>感想・記録</label>
+          <textarea id="event-note" rows="2" placeholder="緊張したが最後まで礼法を乱さずやりきれた"></textarea>
+        </div>
+        <button id="add-event-btn" class="primary-btn">戦績を刀帳に刻む</button>
+      </div>
+
+      <div id="event-list" class="event-cards"></div>
+    </main>
+
+    <!-- 5. 設定・バックアップ -->
+    <main id="view-settings" class="tab-view">
+      <div class="card">
+        <h2>剣士情報・テーマ編集</h2>
+        <div class="form-group">
+          <label>剣士名</label>
+          <input type="text" id="edit-name">
+        </div>
+        <div class="form-group">
+          <label>ふりがな</label>
+          <input type="text" id="edit-kana">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>刀種</label>
+            <select id="edit-sword">
+              <option value="打刀">打刀</option>
+              <option value="太刀">太刀</option>
+              <option value="脇差">脇差</option>
+              <option value="短刀">短刀</option>
+              <option value="大太刀">大太刀</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>刀派（流派）</label>
+            <input type="text" id="edit-school">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>座右の銘（台詞枠）</label>
+          <input type="text" id="edit-quote">
+        </div>
+        <div class="form-group">
+          <label>推しカラー（テーマ色）</label>
+          <input type="color" id="edit-color" value="#8d2b2b">
+        </div>
+        <button id="save-edit-btn" class="primary-btn">変更を保存</button>
+      </div>
+
+      <div class="card">
+        <h2>データバックアップ（JSON保存・復元）</h2>
+        <p class="sub-desc">機種変更やブラウザの履歴削除に備え、記録と写真をファイルとして保存・復元できます。</p>
+        <button id="export-json-btn" class="primary-btn">記録データを保存する（JSON書き出し）</button>
+        <label class="secondary-btn file-import-label">
+          記録データを読み込む（JSON復元）
+          <input type="file" id="import-json-input" accept=".json" hidden>
+        </label>
+      </div>
+    </main>
+
+    <!-- 下部ナビゲーションバー -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-target="view-status">刀帳</button>
+      <button class="nav-btn" data-target="view-uchiban">内番</button>
+      <button class="nav-btn" data-target="view-shutsujin">出陣</button>
+      <button class="nav-btn" data-target="view-event">催し物</button>
+      <button class="nav-btn" data-target="view-settings">設定</button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
